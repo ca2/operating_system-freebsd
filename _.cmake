@@ -696,13 +696,30 @@ add_compile_definitions(_UNICODE)
 
 
 
-#set(LIBRARY_OUTPUT_PATH ${CMAKE_CURRENT_SOURCE_DIR}/time-${OPERATING_SYSTEM_NAME}/x64/basis)
-set(LIBRARY_OUTPUT_PATH ${CMAKE_BINARY_DIR}/output)
-#set(EXECUTABLE_OUTPUT_PATH ${CMAKE_CURRENT_SOURCE_DIR}/time-${OPERATING_SYSTEM_NAME}/x64/basis)
-set(EXECUTABLE_OUTPUT_PATH ${CMAKE_BINARY_DIR}/output)
-set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/output)
-set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/output)
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/output)
+string(TOLOWER "${CMAKE_BUILD_TYPE}" freebsd_output_configuration)
+if (freebsd_output_configuration STREQUAL "debug" OR freebsd_output_configuration STREQUAL "release")
+    set(freebsd_output_platform "$ENV{__SYSTEM_AMBIENT_RELEASE_ARCHITECTURE}")
+    if (freebsd_output_platform STREQUAL "")
+        # Match the system_software layout when _environment was not sourced.
+        string(REGEX MATCH "^[0-9]+" freebsd_output_release "${OPERATING_SYSTEM_RELEASE}")
+        set(freebsd_output_ambient "${DESKTOP_ENVIRONMENT_NAME}")
+        if (NOT freebsd_output_ambient)
+            set(freebsd_output_ambient "none")
+        endif ()
+        set(freebsd_output_platform
+            "${OPERATING_SYSTEM_NAME}/${freebsd_output_ambient}/${freebsd_output_release}/${__TARGET_SYSTEM_ARCHITECTURE}")
+    endif ()
+    set(freebsd_binary_output
+        "${CMAKE_SOURCE_DIR}/build/${freebsd_output_platform}/${freebsd_output_configuration}")
+else ()
+    set(freebsd_binary_output "${CMAKE_BINARY_DIR}/output")
+endif ()
+
+set(LIBRARY_OUTPUT_PATH "${freebsd_binary_output}")
+set(EXECUTABLE_OUTPUT_PATH "${freebsd_binary_output}")
+set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${freebsd_binary_output}")
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${freebsd_binary_output}")
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${freebsd_binary_output}")
 
 link_directories(/usr/lib)
 link_directories(/usr/local/lib)
