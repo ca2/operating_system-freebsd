@@ -1,4 +1,0 @@
-[submodule "tool"]
-	path = tool
-	url = ../freebsd-tool
-	branch = main
