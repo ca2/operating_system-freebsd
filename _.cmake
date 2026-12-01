@@ -715,6 +715,10 @@ else ()
     set(freebsd_binary_output "${CMAKE_BINARY_DIR}/output")
 endif ()
 
+
+message(STATUS "freebsd_binary_output is ${freebsd_binary_output}")
+
+
 set(LIBRARY_OUTPUT_PATH "${freebsd_binary_output}")
 set(EXECUTABLE_OUTPUT_PATH "${freebsd_binary_output}")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${freebsd_binary_output}")
