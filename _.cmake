@@ -696,19 +696,23 @@ add_compile_definitions(_UNICODE)
 
 
 
+set(freebsd_output_platform "$ENV{__SYSTEM_AMBIENT_RELEASE_ARCHITECTURE}")
+if (freebsd_output_platform STREQUAL "")
+    # Match the system_software layout when _environment was not sourced.
+    string(REGEX MATCH "^[0-9]+" freebsd_output_release "${OPERATING_SYSTEM_RELEASE}")
+    set(freebsd_output_ambient "${DESKTOP_ENVIRONMENT_NAME}")
+    if (NOT freebsd_output_ambient)
+        set(freebsd_output_ambient "none")
+    endif ()
+    set(freebsd_output_platform
+        "${OPERATING_SYSTEM_NAME}/${freebsd_output_ambient}/${freebsd_output_release}/${__TARGET_SYSTEM_ARCHITECTURE}")
+endif ()
+if (NOT DEFINED CA2_GENERATED_SOURCE_DIR OR CA2_GENERATED_SOURCE_DIR STREQUAL "")
+    set(CA2_GENERATED_SOURCE_DIR "${CMAKE_SOURCE_DIR}/build/${freebsd_output_platform}/source")
+endif ()
+
 string(TOLOWER "${CMAKE_BUILD_TYPE}" freebsd_output_configuration)
 if (freebsd_output_configuration STREQUAL "debug" OR freebsd_output_configuration STREQUAL "release")
-    set(freebsd_output_platform "$ENV{__SYSTEM_AMBIENT_RELEASE_ARCHITECTURE}")
-    if (freebsd_output_platform STREQUAL "")
-        # Match the system_software layout when _environment was not sourced.
-        string(REGEX MATCH "^[0-9]+" freebsd_output_release "${OPERATING_SYSTEM_RELEASE}")
-        set(freebsd_output_ambient "${DESKTOP_ENVIRONMENT_NAME}")
-        if (NOT freebsd_output_ambient)
-            set(freebsd_output_ambient "none")
-        endif ()
-        set(freebsd_output_platform
-            "${OPERATING_SYSTEM_NAME}/${freebsd_output_ambient}/${freebsd_output_release}/${__TARGET_SYSTEM_ARCHITECTURE}")
-    endif ()
     set(freebsd_binary_output
         "${CMAKE_SOURCE_DIR}/build/${freebsd_output_platform}/${freebsd_output_configuration}")
 else ()
