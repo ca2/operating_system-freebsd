@@ -96,6 +96,9 @@ set(DONT_USE_PKG_CONFIG FALSE)
 
 if(${DESKTOP_AMBIENT})
 
+
+message(STATUS "__AMBIENT is ${__AMBIENT}")
+
 if (${__AMBIENT} STREQUAL "kde")
     set(KDE_DESKTOP TRUE)
     message(STATUS "System is KDE")
