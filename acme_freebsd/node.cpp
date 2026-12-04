@@ -4,6 +4,9 @@
 #include "acme/filesystem/filesystem/file_system.h"
 #include "acme/operating_system/cpu_features.h"
 #include "acme/operating_system/summary.h"
+#include <errno.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 
 //::user::enum_desktop _get_edesktop();
@@ -737,7 +740,95 @@ namespace acme_freebsd
       fork([this, str]()
            {
 
-              ::system("xdg-open \"" + str + "\" & ");
+              auto launch_opener = [](const ::string & strExecutable, const ::string_array_base & straArgs) -> bool
+              {
+                 ::array_base < char * > argv;
+                 argv.add(const_cast < char * >(strExecutable.c_str()));
+                 for (auto & strArg : straArgs)
+                 {
+                    argv.add(const_cast < char * >(strArg.c_str()));
+                 }
+                 argv.add(nullptr);
+
+                 pid_t pid = ::fork();
+                 if (pid < 0)
+                 {
+                    return false;
+                 }
+
+                 if (pid == 0)
+                 {
+                    ::execv(strExecutable.c_str(), argv.data());
+                    ::_exit(127);
+                 }
+
+                 int iStatus = 0;
+                 pid_t pidWait = -1;
+                 do
+                 {
+                    pidWait = waitpid(pid, &iStatus, 0);
+                 } while (pidWait == -1 && errno == EINTR);
+
+                 if (pidWait == pid)
+                 {
+                    return WIFEXITED(iStatus) && WEXITSTATUS(iStatus) == 0;
+                 }
+
+                 // Under SIGCHLD=SIG_IGN the kernel auto-reaps the child, so ECHILD means it ran.
+                 return errno == ECHILD;
+              };
+
+              bool bGioFound = false;
+              auto pathGio = command_find_path("gio");
+              if (pathGio.has_character())
+              {
+                 bGioFound = true;
+                 if (launch_opener(::string(pathGio), { "open", str }))
+                 {
+                    return;
+                 }
+                 warning() << "acme_freebsd::node::shell_open: 'gio open' failed for " << str;
+              }
+
+              bool bXdgOpenFound = false;
+              auto pathXdgOpen = command_find_path("xdg-open");
+              if (pathXdgOpen.has_character())
+              {
+                 bXdgOpenFound = true;
+                 if (launch_opener(::string(pathXdgOpen), { str }))
+                 {
+                    return;
+                 }
+                 warning() << "acme_freebsd::node::shell_open: 'xdg-open' failed for " << str;
+              }
+              else if (!bGioFound)
+              {
+                 warning() << "acme_freebsd::node::shell_open: 'xdg-open' (xdg-utils) and 'gio' are not installed; trying fallback browsers for " << str;
+              }
+
+              if (str.case_insensitive_begins("http://") || str.case_insensitive_begins("https://"))
+              {
+                 string_array_base straBrowsers{ "firefox", "chromium", "chrome", "google-chrome", "brave", "epiphany", "falkon", "opera" };
+                 if (posix_try_open_internet_link(str, {}, straBrowsers))
+                 {
+                    return;
+                 }
+              }
+
+              if (!bXdgOpenFound)
+              {
+                 warning() << "Could not open '" << str << "': 'xdg-open' is not installed"
+                           << (bGioFound ? " and 'gio open' failed" : " and 'gio' is not installed")
+                           << ". Install 'xdg-utils' or configure a default browser.";
+                 ::errf_line("Could not open '%s': 'xdg-open' is not installed%s.",
+                             str.c_str(),
+                             bGioFound ? " and 'gio open' failed" : " and 'gio' is not installed");
+              }
+              else
+              {
+                 warning() << "Could not open '" << str << "': no desktop opener or fallback browser succeeded.";
+                 ::errf_line("Could not open '%s': no desktop opener or fallback browser succeeded.", str.c_str());
+              }
 
            });
 
