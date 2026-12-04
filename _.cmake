@@ -50,6 +50,57 @@ set(__BSD__ TRUE)
 set(HAS_SYSTEM_JPEG TRUE)
 add_compile_definitions(HAS_SYSTEM_JPEG)
 
+#
+#if (${OPERATING_SYSTEM} STREQUAL "freebsd")
+#
+#   set(FREEBSD TRUE)
+#   set(NETBSD FALSE)
+#   set(OPENBSD FALSE)
+#
+#   add_compile_definitions(FREEBSD)
+#
+#   message(STATUS "FREEBSD has been set TRUE")
+#
+#   #set(APPINDICATOR_PKG_MODULE "ayatana-appindicator3-0.1")
+#   #set(APPINDICATOR_PKG_MODULE "ayatana-indicator3-0.4")
+#   set(APPINDICATOR_PKG_MODULE "appindicator3-0.1")
+#
+#   set(MPG123_PKG_MODULE "libmpg123")
+#
+#elseif (${OPERATING_SYSTEM} STREQUAL "netbsd")
+#
+#   set(NETBSD TRUE)
+#   set(FREEBSD FALSE)
+#   set(OPENBSD FALSE)
+#
+#   add_compile_definitions(NETBSD)
+#
+#   message(STATUS "NETBSD has been set TRUE")
+#
+#   set(APPINDICATOR_PKG_MODULE "ayatana-appindicator3-0.1")
+#
+#   set(MPG123_PKG_MODULE "libmpg123")
+#
+#elseif ("${OPERATING_SYSTEM}" STREQUAL "openbsd")
+#
+#   set(OPENBSD TRUE)
+#   set(FREEBSD FALSE)
+#   set(NETBSD FALSE)
+#
+#   set(DONT_USE_PKG_CONFIG FALSE)
+#
+#   add_compile_definitions(OPENBSD)
+#
+#   message(STATUS "RASPBERRYPIOS defined!!")
+#
+#else ()
+#
+#   set(APPINDICATOR_PKG_MODULE "appindicator3-0.1")
+#
+#   set(MPG123_PKG_MODULE "mpg123")
+#
+#endif ()
+
 
 if (${CMAKE_SYSTEM_NAME} STREQUAL "FreeBSD")
 
@@ -61,6 +112,21 @@ if (${CMAKE_SYSTEM_NAME} STREQUAL "FreeBSD")
     set(default_apex apex_freebsd)
     set(OPERATING_SYSTEM_TOOL_FOLDER "tool-freebsd")
 
+    set(FREEBSD TRUE)
+    set(NETBSD FALSE)
+    set(OPENBSD FALSE)
+
+    add_compile_definitions(FREEBSD)
+
+    message(STATUS "FREEBSD has been set TRUE")
+
+    #set(APPINDICATOR_PKG_MODULE "ayatana-appindicator3-0.1")
+    #set(APPINDICATOR_PKG_MODULE "ayatana-indicator3-0.4")
+    set(APPINDICATOR_PKG_MODULE "appindicator3-0.1")
+
+    set(MPG123_PKG_MODULE "libmpg123")
+
+
 
 elseif (${CMAKE_SYSTEM_NAME} STREQUAL "OpenBSD")
 
@@ -69,16 +135,42 @@ elseif (${CMAKE_SYSTEM_NAME} STREQUAL "OpenBSD")
     set(PLATFORM_NAME "openbsd")
 
 
+    set(OPENBSD TRUE)
+    set(FREEBSD FALSE)
+    set(NETBSD FALSE)
+
+    set(DONT_USE_PKG_CONFIG FALSE)
+
+    add_compile_definitions(OPENBSD)
+
+    message(STATUS "RASPBERRYPIOS defined!!")
+
+
+
 elseif (${CMAKE_SYSTEM_NAME} STREQUAL "NetBSD")
 
     set(OPERATING_SYSTEM_NAME "netbsd")
     set(OPERATING_SYSTEM "netbsd")
     set(PLATFORM_NAME "netbsd")
 
+    set(NETBSD TRUE)
+    set(FREEBSD FALSE)
+    set(OPENBSD FALSE)
+
+    add_compile_definitions(NETBSD)
+
+    message(STATUS "NETBSD has been set TRUE")
+
+    set(APPINDICATOR_PKG_MODULE "ayatana-appindicator3-0.1")
+
+    set(MPG123_PKG_MODULE "libmpg123")
+
 
 else()
 
-    error("This file is designed to be used only for FreeBSD systems...")
+
+
+   error("This file is designed to be used only for FreeBSD systems...")
 
 endif ()
 
@@ -94,36 +186,39 @@ endif ()
 set(DONT_USE_PKG_CONFIG FALSE)
 
 
-if(${DESKTOP_AMBIENT})
+include(operating_system/operating_system-posix/_desktop_ambient_1.cmake)
 
 
-message(STATUS "__AMBIENT is ${__AMBIENT}")
-
-if (${__AMBIENT} STREQUAL "kde")
-    set(KDE_DESKTOP TRUE)
-    message(STATUS "System is KDE")
-    set(DESKTOP_ENVIRONMENT_NAME "kde")
-    include("operating_system/operating_system-posix/_kde_desktop.cmake")
-elseif (${__AMBIENT} STREQUAL "gnome")
-    set(GNOME_DESKTOP TRUE)
-    set(GTK_BASED_DESKTOP TRUE)
-    message(STATUS "System is GNOME")
-    set(DESKTOP_ENVIRONMENT_NAME "gnome")
-elseif (${__AMBIENT} STREQUAL "xfce")
-    set(XFCE_DESKTOP TRUE)
-    set(GTK_BASED_DESKTOP TRUE)
-    message(STATUS "System is XFCE")
-    set(DESKTOP_ENVIRONMENT_NAME "xfce")
-elseif (${__AMBIENT} STREQUAL "lxde")
-    set(LXDE_DESKTOP TRUE)
-    set(GTK_BASED_DESKTOP TRUE)
-    message(STATUS "System is LXDE")
-    set(DESKTOP_ENVIRONMENT_NAME "lxde")
-endif ()
-
-message(STATUS "DESKTOP_ENVIRONMENT_NAME is ${DESKTOP_ENVIRONMENT_NAME}")
-
-endif()
+#if(${DESKTOP_AMBIENT})
+#
+#
+#message(STATUS "__AMBIENT is ${__AMBIENT}")
+#
+#if (${__AMBIENT} STREQUAL "kde")
+#    set(KDE_DESKTOP TRUE)
+#    message(STATUS "System is KDE")
+#    set(DESKTOP_ENVIRONMENT_NAME "kde")
+#    include("operating_system/operating_system-posix/_kde_desktop.cmake")
+#elseif (${__AMBIENT} STREQUAL "gnome")
+#    set(GNOME_DESKTOP TRUE)
+#    set(GTK_BASED_DESKTOP TRUE)
+#    message(STATUS "System is GNOME")
+#    set(DESKTOP_ENVIRONMENT_NAME "gnome")
+#elseif (${__AMBIENT} STREQUAL "xfce")
+#    set(XFCE_DESKTOP TRUE)
+#    set(GTK_BASED_DESKTOP TRUE)
+#    message(STATUS "System is XFCE")
+#    set(DESKTOP_ENVIRONMENT_NAME "xfce")
+#elseif (${__AMBIENT} STREQUAL "lxde")
+#    set(LXDE_DESKTOP TRUE)
+#    set(GTK_BASED_DESKTOP TRUE)
+#    message(STATUS "System is LXDE")
+#    set(DESKTOP_ENVIRONMENT_NAME "lxde")
+#endif ()
+#
+#message(STATUS "DESKTOP_ENVIRONMENT_NAME is ${DESKTOP_ENVIRONMENT_NAME}")
+#
+#endif()
 
 set(UNDERSCORE_OPERATING_SYSTEM $ENV{__SYSTEM_UNDERSCORE_OPERATING_SYSTEM})
 set(SLASHED_OPERATING_SYSTEM $ENV{__SYSTEM_SLASHED_OPERATING_SYSTEM})
@@ -225,57 +320,57 @@ add_compile_definitions(__BSD__)
 
 
 
-if (${OPERATING_SYSTEM} STREQUAL "freebsd")
-
-    set(FREEBSD TRUE)
-    set(NETBSD FALSE)
-    set(OPENBSD FALSE)
-
-    add_compile_definitions(FREEBSD)
-
-    message(STATUS "FREEBSD has been set TRUE")
-
-    #set(APPINDICATOR_PKG_MODULE "ayatana-appindicator3-0.1")
-    #set(APPINDICATOR_PKG_MODULE "ayatana-indicator3-0.4")
-    set(APPINDICATOR_PKG_MODULE "appindicator3-0.1")
-
-    set(MPG123_PKG_MODULE "libmpg123")
-
-elseif (${OPERATING_SYSTEM} STREQUAL "netbsd")
-
-    set(NETBSD TRUE)
-    set(FREEBSD FALSE)
-    set(OPENBSD FALSE)
-
-    add_compile_definitions(NETBSD)
-
-    message(STATUS "NETBSD has been set TRUE")
-
-    set(APPINDICATOR_PKG_MODULE "ayatana-appindicator3-0.1")
-
-    set(MPG123_PKG_MODULE "libmpg123")
-
-elseif ("${OPERATING_SYSTEM}" STREQUAL "openbsd")
-
-    set(OPENBSD TRUE)
-    set(FREEBSD FALSE)
-    set(NETBSD FALSE)
-
-    set(DONT_USE_PKG_CONFIG FALSE)
-
-    add_compile_definitions(OPENBSD)
-
-    message(STATUS "RASPBERRYPIOS defined!!")
-
-else ()
-
-    set(APPINDICATOR_PKG_MODULE "appindicator3-0.1")
-
-    set(MPG123_PKG_MODULE "mpg123")
-
-endif ()
-
-message(STATUS "OPERATING_SYSTEM_RELEASE is ${OPERATING_SYSTEM_RELEASE}")
+#if (${OPERATING_SYSTEM} STREQUAL "freebsd")
+#
+#    set(FREEBSD TRUE)
+#    set(NETBSD FALSE)
+#    set(OPENBSD FALSE)
+#
+#    add_compile_definitions(FREEBSD)
+#
+#    message(STATUS "FREEBSD has been set TRUE")
+#
+#    #set(APPINDICATOR_PKG_MODULE "ayatana-appindicator3-0.1")
+#    #set(APPINDICATOR_PKG_MODULE "ayatana-indicator3-0.4")
+#    set(APPINDICATOR_PKG_MODULE "appindicator3-0.1")
+#
+#    set(MPG123_PKG_MODULE "libmpg123")
+#
+#elseif (${OPERATING_SYSTEM} STREQUAL "netbsd")
+#
+#    set(NETBSD TRUE)
+#    set(FREEBSD FALSE)
+#    set(OPENBSD FALSE)
+#
+#    add_compile_definitions(NETBSD)
+#
+#    message(STATUS "NETBSD has been set TRUE")
+#
+#    set(APPINDICATOR_PKG_MODULE "ayatana-appindicator3-0.1")
+#
+#    set(MPG123_PKG_MODULE "libmpg123")
+#
+#elseif ("${OPERATING_SYSTEM}" STREQUAL "openbsd")
+#
+#    set(OPENBSD TRUE)
+#    set(FREEBSD FALSE)
+#    set(NETBSD FALSE)
+#
+#    set(DONT_USE_PKG_CONFIG FALSE)
+#
+#    add_compile_definitions(OPENBSD)
+#
+#    message(STATUS "RASPBERRYPIOS defined!!")
+#
+#else ()
+#
+#    set(APPINDICATOR_PKG_MODULE "appindicator3-0.1")
+#
+#    set(MPG123_PKG_MODULE "mpg123")
+#
+#endif ()
+#
+#message(STATUS "OPERATING_SYSTEM_RELEASE is ${OPERATING_SYSTEM_RELEASE}")
 
 set(MIDI FALSE)
 set(ALSA_MIDI FALSE)
@@ -288,214 +383,218 @@ link_libraries(pthread)
 include(FindPkgConfig)
 
 
-if(${DESKTOP_AMBIENT})
+#if(${DESKTOP_AMBIENT})
+#
+#if (EXISTS $ENV{HOME}/__config/xfce.txt)
+#
+#    set(LINUX_XFCE TRUE)
+#    message(STATUS "Adding Xfce/X11 dependency.")
+#
+#endif ()
+#
+#if (${KDE_DESKTOP})
+#
+#    if (${HAS_KDE5})
+#
+#        set(HAS_Q5 TRUE)
+#        set(WITH_XCB TRUE)
+#        add_compile_definitions(WITH_XCB=1)
+#
+#        set(QT_MIN_VERSION "5.3.0")
+#        set(KF5_MIN_VERSION "5.2.0")
+#
+#        # apt install extra-cmake-modules
+#        # dnf install extra-cmake-modules
+#        find_package(ECM 1.0.0 REQUIRED NO_MODULE)
+#        set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH} ${ECM_KDE_MODULE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
+#
+#
+#        message(STATUS "ECM_MODULE_PATH = ${ECM_MODULE_PATH}")
+#        message(STATUS "ECM_KDE_MODULE_DIR = ${ECM_KDE_MODULE_DIR}")
+#        # apt install libkf5notifications-dev
+#        # dnf install kf5-knotifications-devel
+#
+#        #include(KDEInstallDirs)
+#        #include(KDECMakeSettings)
+#        #include(KDECompilerSettings NO_POLICY_SCOPE)
+#        #    find_package(KF5 ${KF5_MIN_VERSION} REQUIRED COMPONENTS
+#        # CoreAddons      # KAboutData
+#        #          I18n            # KLocalizedString
+#        #         WidgetsAddons   # KMessageBox
+#        #      Notifications
+#        #     )
+#        #include(FeatureSummary)
+#
+#        # Find Qt modules
+#        #find_package(Qt5 ${QT_MIN_VERSION} CONFIG REQUIRED COMPONENTS
+#        #  Core    # QCommandLineParser, QStringLiteral
+#        #  Widgets # QApplication
+#        #  )
+#        find_package(KF5 ${KF5_MIN_VERSION} REQUIRED COMPONENTS
+#                # CoreAddons      # KAboutData
+#                #          I18n            # KLocalizedString
+#                #         WidgetsAddons   # KMessageBox
+#                CoreAddons
+#                Notifications
+#                ConfigWidgets
+#                KIO
+#                IconThemes
+#                StatusNotifierItem
+#                )
+#
+#        find_package(LibKWorkspace CONFIG REQUIRED)
+#
+#        find_package(Qt5 ${QT_MIN_VERSION} REQUIRED COMPONENTS
+#                Core
+#                DBus
+#                UiTools
+#                X11Extras
+#                Widgets
+#                )
+#
+#        # Find KDE modules
+#
+#        #feature_summary(WHAT ALL INCLUDE_QUIET_PACKAGES FATAL_ON_MISSING_REQUIRED_PACKAGES)
+#        #        find_package(KDE5 REQUIRED)
+#        message(STATUS "Adding KDE/xcb dependency.")
+#        #        file (STRINGS $ENV{HOME}/__config/knotifications/cflags.txt knotifications_cflags)
+#        #        file (STRINGS $ENV{HOME}/__config/knotifications/libs.txt knotifications_libs)
+#        #        if(knotifications_cflags STREQUAL "")
+#        #            set(knotifications_cflags -I/usr/include/KF5/KNotifications)
+#        #        endif()
+#        #        if(knotifications_libs STREQUAL "")
+#        #            set(knotifications_cflags -I/usr/include/KF5/KNotifications)
+#        #        endif()
+#
+#    elseif (${HAS_KDE6})
+#
+#        set(HAS_Q6 TRUE)
+#        set(WITH_XCB TRUE)
+#        add_compile_definitions(WITH_XCB=1)
+#
+#        set(QT_MIN_VERSION "6.0.0")
+#        set(KF5_MIN_VERSION "6.0.0")
+#
+#        # apt install extra-cmake-modules
+#        # dnf install extra-cmake-modules
+#        find_package(ECM 1.0.0 REQUIRED NO_MODULE)
+#        set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH} ${ECM_KDE_MODULE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
+#
+#
+#        message(STATUS "ECM_MODULE_PATH = ${ECM_MODULE_PATH}")
+#        message(STATUS "ECM_KDE_MODULE_DIR = ${ECM_KDE_MODULE_DIR}")
+#        # apt install libkf5notifications-dev
+#        # dnf install kf5-knotifications-devel
+#
+#        #include(KDEInstallDirs)
+#        #include(KDECMakeSettings)
+#        #include(KDECompilerSettings NO_POLICY_SCOPE)
+#        #    find_package(KF5 ${KF5_MIN_VERSION} REQUIRED COMPONENTS
+#        # CoreAddons      # KAboutData
+#        #          I18n            # KLocalizedString
+#        #         WidgetsAddons   # KMessageBox
+#        #      Notifications
+#        #     )
+#        #include(FeatureSummary)
+#
+#        # Find Qt modules
+#        #find_package(Qt5 ${QT_MIN_VERSION} CONFIG REQUIRED COMPONENTS
+#        #  Core    # QCommandLineParser, QStringLiteral
+#        #  Widgets # QApplication
+#        #  )
+#        find_package(KF6 ${KF6_MIN_VERSION} REQUIRED COMPONENTS
+#                # CoreAddons      # KAboutData
+#                #          I18n            # KLocalizedString
+#                #         WidgetsAddons   # KMessageBox
+#          CoreAddons
+#            Notifications
+#            ConfigWidgets
+#            Config
+#            KIO
+#            IconThemes
+#            StatusNotifierItem
+#                )
+#
+#        find_package(LibKWorkspace CONFIG REQUIRED)
+#
+#        find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS
+#                Core
+#                DBus
+#                UiTools
+#                #X11Extras
+#                Widgets
+#                Gui
+#                )
+#
+#        # Find KDE modules
+#
+#        #feature_summary(WHAT ALL INCLUDE_QUIET_PACKAGES FATAL_ON_MISSING_REQUIRED_PACKAGES)
+#        #        find_package(KDE5 REQUIRED)
+#        message(STATUS "Adding KDE/xcb dependency.")
+#        #        file (STRINGS $ENV{HOME}/__config/knotifications/cflags.txt knotifications_cflags)
+#        #        file (STRINGS $ENV{HOME}/__config/knotifications/libs.txt knotifications_libs)
+#        #        if(knotifications_cflags STREQUAL "")
+#        #            set(knotifications_cflags -I/usr/include/KF5/KNotifications)
+#        #        endif()
+#        #        if(knotifications_libs STREQUAL "")
+#        #            set(knotifications_cflags -I/usr/include/KF5/KNotifications)
+#        #        endif()
+#
+#    endif()
+#
+#endif ()
+#
+#
+#if(${GTK_BASED_DESKTOP})
+#include(${WORKSPACE_FOLDER}/operating_system/operating_system-posix/_gtk_desktop.cmake)
+#endif()
+#
+#
+#if (LXDE_DESKTOP)
+#
+#    list(APPEND app_common_dependencies
+#            desktop_environment_gnome)
+#
+#    #    list(APPEND static_app_common_dependencies
+#    #            static_desktop_environment_gnome
+#    #            static_node_gnome
+#    #            static_node_gtk
+#    #            static_windowing_x11)
+#
+#    set(default_windowing "windowing_x11")
+#
+#    add_compile_definitions(DESKTOP_ENVIRONMENT_GNOME)
+#
+#    add_compile_definitions(default_windowing=windowing_x11)
+#
+#endif ()
+#
+#
+#if (XFCE_DESKTOP)
+#
+#    list(APPEND app_common_dependencies
+#            operating_ambient_gtk3)
+#
+#    list(APPEND static_app_common_dependencies
+#            static_operating_ambient_gtk3)
+#
+#    set(default_windowing "windowing_gtk3")
+#
+#
+#    set(WITH_X11 TRUE)
+#
+#   add_compile_definitions(WITH_X11)
+#    add_compile_definitions(OPERATING_AMBIENT_GTK3)
+#
+#    add_compile_definitions(default_windowing=windowing_gtk3)
+#
+#endif ()
+#
+#endif()
 
-if (EXISTS $ENV{HOME}/__config/xfce.txt)
 
-    set(LINUX_XFCE TRUE)
-    message(STATUS "Adding Xfce/X11 dependency.")
+include(operating_system/operating_system-posix/_desktop_ambient_2.cmake)
 
-endif ()
-
-if (${KDE_DESKTOP})
-
-    if (${HAS_KDE5})
-
-        set(HAS_Q5 TRUE)
-        set(WITH_XCB TRUE)
-        add_compile_definitions(WITH_XCB=1)
-
-        set(QT_MIN_VERSION "5.3.0")
-        set(KF5_MIN_VERSION "5.2.0")
-
-        # apt install extra-cmake-modules
-        # dnf install extra-cmake-modules
-        find_package(ECM 1.0.0 REQUIRED NO_MODULE)
-        set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH} ${ECM_KDE_MODULE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
-
-
-        message(STATUS "ECM_MODULE_PATH = ${ECM_MODULE_PATH}")
-        message(STATUS "ECM_KDE_MODULE_DIR = ${ECM_KDE_MODULE_DIR}")
-        # apt install libkf5notifications-dev
-        # dnf install kf5-knotifications-devel
-
-        #include(KDEInstallDirs)
-        #include(KDECMakeSettings)
-        #include(KDECompilerSettings NO_POLICY_SCOPE)
-        #    find_package(KF5 ${KF5_MIN_VERSION} REQUIRED COMPONENTS
-        # CoreAddons      # KAboutData
-        #          I18n            # KLocalizedString
-        #         WidgetsAddons   # KMessageBox
-        #      Notifications
-        #     )
-        #include(FeatureSummary)
-
-        # Find Qt modules
-        #find_package(Qt5 ${QT_MIN_VERSION} CONFIG REQUIRED COMPONENTS
-        #  Core    # QCommandLineParser, QStringLiteral
-        #  Widgets # QApplication
-        #  )
-        find_package(KF5 ${KF5_MIN_VERSION} REQUIRED COMPONENTS
-                # CoreAddons      # KAboutData
-                #          I18n            # KLocalizedString
-                #         WidgetsAddons   # KMessageBox
-                CoreAddons
-                Notifications
-                ConfigWidgets
-                KIO
-                IconThemes
-                StatusNotifierItem
-                )
-
-        find_package(LibKWorkspace CONFIG REQUIRED)
-
-        find_package(Qt5 ${QT_MIN_VERSION} REQUIRED COMPONENTS
-                Core
-                DBus
-                UiTools
-                X11Extras
-                Widgets
-                )
-
-        # Find KDE modules
-
-        #feature_summary(WHAT ALL INCLUDE_QUIET_PACKAGES FATAL_ON_MISSING_REQUIRED_PACKAGES)
-        #        find_package(KDE5 REQUIRED)
-        message(STATUS "Adding KDE/xcb dependency.")
-        #        file (STRINGS $ENV{HOME}/__config/knotifications/cflags.txt knotifications_cflags)
-        #        file (STRINGS $ENV{HOME}/__config/knotifications/libs.txt knotifications_libs)
-        #        if(knotifications_cflags STREQUAL "")
-        #            set(knotifications_cflags -I/usr/include/KF5/KNotifications)
-        #        endif()
-        #        if(knotifications_libs STREQUAL "")
-        #            set(knotifications_cflags -I/usr/include/KF5/KNotifications)
-        #        endif()
-
-    elseif (${HAS_KDE6})
-
-        set(HAS_Q6 TRUE)
-        set(WITH_XCB TRUE)
-        add_compile_definitions(WITH_XCB=1)
-
-        set(QT_MIN_VERSION "6.0.0")
-        set(KF5_MIN_VERSION "6.0.0")
-
-        # apt install extra-cmake-modules
-        # dnf install extra-cmake-modules
-        find_package(ECM 1.0.0 REQUIRED NO_MODULE)
-        set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH} ${ECM_KDE_MODULE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
-
-
-        message(STATUS "ECM_MODULE_PATH = ${ECM_MODULE_PATH}")
-        message(STATUS "ECM_KDE_MODULE_DIR = ${ECM_KDE_MODULE_DIR}")
-        # apt install libkf5notifications-dev
-        # dnf install kf5-knotifications-devel
-
-        #include(KDEInstallDirs)
-        #include(KDECMakeSettings)
-        #include(KDECompilerSettings NO_POLICY_SCOPE)
-        #    find_package(KF5 ${KF5_MIN_VERSION} REQUIRED COMPONENTS
-        # CoreAddons      # KAboutData
-        #          I18n            # KLocalizedString
-        #         WidgetsAddons   # KMessageBox
-        #      Notifications
-        #     )
-        #include(FeatureSummary)
-
-        # Find Qt modules
-        #find_package(Qt5 ${QT_MIN_VERSION} CONFIG REQUIRED COMPONENTS
-        #  Core    # QCommandLineParser, QStringLiteral
-        #  Widgets # QApplication
-        #  )
-        find_package(KF6 ${KF6_MIN_VERSION} REQUIRED COMPONENTS
-                # CoreAddons      # KAboutData
-                #          I18n            # KLocalizedString
-                #         WidgetsAddons   # KMessageBox
-          CoreAddons
-            Notifications
-            ConfigWidgets
-            Config
-            KIO
-            IconThemes
-            StatusNotifierItem
-                )
-
-        find_package(LibKWorkspace CONFIG REQUIRED)
-
-        find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS
-                Core
-                DBus
-                UiTools
-                #X11Extras
-                Widgets
-                Gui
-                )
-
-        # Find KDE modules
-
-        #feature_summary(WHAT ALL INCLUDE_QUIET_PACKAGES FATAL_ON_MISSING_REQUIRED_PACKAGES)
-        #        find_package(KDE5 REQUIRED)
-        message(STATUS "Adding KDE/xcb dependency.")
-        #        file (STRINGS $ENV{HOME}/__config/knotifications/cflags.txt knotifications_cflags)
-        #        file (STRINGS $ENV{HOME}/__config/knotifications/libs.txt knotifications_libs)
-        #        if(knotifications_cflags STREQUAL "")
-        #            set(knotifications_cflags -I/usr/include/KF5/KNotifications)
-        #        endif()
-        #        if(knotifications_libs STREQUAL "")
-        #            set(knotifications_cflags -I/usr/include/KF5/KNotifications)
-        #        endif()
-
-    endif()
-
-endif ()
-
-
-if(${GTK_BASED_DESKTOP})
-include(${WORKSPACE_FOLDER}/operating_system/operating_system-posix/_gtk_desktop.cmake)
-endif()
-
-
-if (LXDE_DESKTOP)
-
-    list(APPEND app_common_dependencies
-            desktop_environment_gnome)
-
-    #    list(APPEND static_app_common_dependencies
-    #            static_desktop_environment_gnome
-    #            static_node_gnome
-    #            static_node_gtk
-    #            static_windowing_x11)
-
-    set(default_windowing "windowing_x11")
-
-    add_compile_definitions(DESKTOP_ENVIRONMENT_GNOME)
-
-    add_compile_definitions(default_windowing=windowing_x11)
-
-endif ()
-
-
-if (XFCE_DESKTOP)
-
-    list(APPEND app_common_dependencies
-            operating_ambient_gtk3)
-
-    list(APPEND static_app_common_dependencies
-            static_operating_ambient_gtk3)
-
-    set(default_windowing "windowing_gtk3")
-
-
-    set(WITH_X11 TRUE)
-
-   add_compile_definitions(WITH_X11)
-    add_compile_definitions(OPERATING_AMBIENT_GTK3)
-
-    add_compile_definitions(default_windowing=windowing_gtk3)
-
-endif ()
-
-endif()
 
 set(default_draw2d "draw2d_cairo")
 set(default_imaging "imaging_freeimage")
