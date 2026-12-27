@@ -1,3 +1,4 @@
+default_accessibility=operating_system-posix/accessibility_posix
 default_node=operating_system-posix/node_jammy_x11
 default_acme_windowing=operating_system-posix/acme_windowing_jammy_x11
 default_windowing=operating_system-posix/windowing_jammy_x11

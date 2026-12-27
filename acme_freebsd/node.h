@@ -27,6 +27,7 @@ namespace acme_freebsd
       ::file::path m_strAppData;
       ::file::path m_strPrograms;
       ::file::path m_strCommonPrograms;
+      ::string m_strSansUiFont;
 
 
       node();
@@ -74,6 +75,7 @@ namespace acme_freebsd
 
       ::process_identifier_array processes_identifiers() override;
        ::file::path_array_base process_identifier_modules_paths(process_identifier processidentifier) override;
+      ::string font_name(enum_font efont) override;
 
    };
 

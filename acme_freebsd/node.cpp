@@ -5,6 +5,8 @@
 #include "acme/operating_system/cpu_features.h"
 #include "acme/operating_system/summary.h"
 #include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -34,6 +36,22 @@ namespace acme_freebsd
 
    void node::initialize(::particle * pparticle)
    {
+
+      // Ensure bundled libfontconfig.so uses the host FreeBSD fontconfig rules
+      // rather than a build-time sysroot path that does not exist on user machines.
+      if (!::getenv("FONTCONFIG_FILE") && !::getenv("FONTCONFIG_PATH"))
+      {
+         if (::access("/usr/local/etc/fonts/fonts.conf", R_OK) == 0)
+         {
+            ::setenv("FONTCONFIG_FILE", "/usr/local/etc/fonts/fonts.conf", 0);
+            ::setenv("FONTCONFIG_PATH", "/usr/local/etc/fonts", 0);
+         }
+         else if (::access("/etc/fonts/fonts.conf", R_OK) == 0)
+         {
+            ::setenv("FONTCONFIG_FILE", "/etc/fonts/fonts.conf", 0);
+            ::setenv("FONTCONFIG_PATH", "/etc/fonts", 0);
+         }
+      }
 
       //auto estatus =
 
@@ -1092,6 +1110,255 @@ namespace acme_freebsd
 
        }
 return ::transfer(patha);
+   }
+
+
+   namespace
+   {
+      ::string run_command_line(const char * pszCmd)
+      {
+         FILE * fp = ::popen(pszCmd, "r");
+         if (!fp) return {};
+         ::string out;
+         char buf[512];
+         while (::fgets(buf, sizeof(buf), fp))
+         {
+            out += buf;
+         }
+         ::pclose(fp);
+         return out;
+      }
+
+      bool is_monospace_family(const ::string & strFamily)
+      {
+         ::string lower = strFamily;
+         lower.make_lower();
+         return lower.contains("mono")
+            || lower.contains("courier")
+            || lower.contains("fixed")
+            || lower.contains("typewriter")
+            || lower.contains("console")
+            || lower.contains("terminal");
+      }
+
+      ::string strip_pango_font_size(const ::string & strSpec)
+      {
+         ::string s = strSpec;
+         s.trim();
+         s.begins_eat("'");
+         s.ends_eat("'");
+         s.begins_eat("\"");
+         s.ends_eat("\"");
+         s.trim();
+         // Strip trailing numeric size token (e.g. "Cantarell 11" -> "Cantarell")
+         auto lastSpace = s.rear_find_index(' ');
+         if (lastSpace > 0)
+         {
+            ::string tail = s.substr(lastSpace + 1);
+            bool bNumeric = tail.has_character();
+            for (auto ch : tail)
+            {
+               if (!((ch >= '0' && ch <= '9') || ch == '.'))
+               {
+                  bNumeric = false;
+                  break;
+               }
+            }
+            if (bNumeric)
+            {
+               s = s.left(lastSpace).trimmed();
+            }
+         }
+         // Strip trailing style keywords if present
+         static const char * const kStyles[] = {
+            " Regular", " Medium", " Bold", " Light", " SemiBold", " Semi-Bold",
+            " Book", " Normal", " Italic", " Oblique"
+         };
+         for (auto pszStyle : kStyles)
+         {
+            s.case_insensitive_ends_eat(pszStyle);
+         }
+         s.trim();
+         return s;
+      }
+
+      ::string read_kde_ui_font()
+      {
+         const char * pszHome = ::getenv("HOME");
+         if (!pszHome || !*pszHome) return {};
+         ::string strPath = ::string(pszHome) + "/.config/kdeglobals";
+         FILE * fp = ::fopen(strPath.c_str(), "r");
+         if (!fp) return {};
+         char line[1024];
+         bool inGeneral = false;
+         ::string strFont;
+         while (::fgets(line, sizeof(line), fp))
+         {
+            ::string s(line);
+            s.trim();
+            if (s.begins("["))
+            {
+               inGeneral = s.case_insensitive_equals("[General]");
+               continue;
+            }
+            if (inGeneral && s.begins_eat("font="))
+            {
+               auto comma = s.find_index(',');
+               if (comma > 0) s = s.left(comma);
+               s.trim();
+               strFont = s;
+               break;
+            }
+         }
+         ::fclose(fp);
+         return strFont;
+      }
+
+      ::string read_gnome_ui_font()
+      {
+         ::string out = run_command_line("gsettings get org.gnome.desktop.interface font-name 2>/dev/null");
+         auto nl = out.find_index('\n');
+         if (nl >= 0) out = out.left(nl);
+         return strip_pango_font_size(out);
+      }
+
+      ::string_array_base list_installed_font_families()
+      {
+         ::string_array_base families;
+         ::string out = run_command_line("fc-list : family 2>/dev/null");
+         character_count pos = 0;
+         character_count len = out.length();
+         while (pos < len)
+         {
+            character_count nl = out.find_index('\n', pos);
+            if (nl < 0) nl = len;
+            ::string line = out.substr(pos, nl - pos);
+            pos = nl + 1;
+            // fc-list can output comma-separated aliases per line
+            character_count cpos = 0;
+            while (cpos < line.length())
+            {
+               character_count comma = line.find_index(',', cpos);
+               if (comma < 0) comma = line.length();
+               ::string fam = line.substr(cpos, comma - cpos).trimmed();
+               cpos = comma + 1;
+               if (fam.has_character())
+               {
+                  families.add(fam);
+               }
+            }
+         }
+         return families;
+      }
+
+      bool has_installed_family(const ::string_array_base & families, const ::string & strCandidate)
+      {
+         if (strCandidate.is_empty()) return false;
+         for (auto & fam : families)
+         {
+            if (fam.case_insensitive_equals(strCandidate))
+            {
+               return true;
+            }
+         }
+         return false;
+      }
+   } // anonymous namespace
+
+
+   ::string node::font_name(enum_font efont)
+   {
+      if (efont == e_font_sans_ui)
+      {
+         if (m_strSansUiFont.has_character())
+         {
+            return m_strSansUiFont;
+         }
+
+         auto installed = list_installed_font_families();
+         const bool bHasInstalledList = installed.has_element();
+
+         auto acceptCandidate = [&](const ::string & strCandidate) -> bool
+         {
+            if (strCandidate.is_empty() || is_monospace_family(strCandidate))
+            {
+               return false;
+            }
+            if (bHasInstalledList && !has_installed_family(installed, strCandidate))
+            {
+               return false;
+            }
+            m_strSansUiFont = strCandidate;
+            return true;
+         };
+
+         // 1. Check current Freedesktop desktop environment UI font preference
+         const char * pszDesktop = ::getenv("XDG_CURRENT_DESKTOP");
+         ::string strDesktop = pszDesktop ? ::string(pszDesktop) : ::string();
+         strDesktop.make_lower();
+
+         if (strDesktop.contains("kde") || strDesktop.contains("plasma"))
+         {
+            if (acceptCandidate(read_kde_ui_font())) return m_strSansUiFont;
+         }
+         else if (strDesktop.contains("gnome") || strDesktop.contains("gtk")
+            || strDesktop.contains("mate") || strDesktop.contains("cinnamon")
+            || strDesktop.contains("xfce"))
+         {
+            if (acceptCandidate(read_gnome_ui_font())) return m_strSansUiFont;
+         }
+         else
+         {
+            if (acceptCandidate(read_gnome_ui_font())) return m_strSansUiFont;
+            if (acceptCandidate(read_kde_ui_font())) return m_strSansUiFont;
+         }
+
+         // 2. Ranked eligibility list of clean proportional sans-serif UI fonts on FreeBSD
+         static const char * const kRankedSansUiFonts[] = {
+            "Adwaita Sans",
+            "Cantarell",
+            "Noto Sans",
+            "Inter",
+            "Ubuntu",
+            "Liberation Sans",
+            "DejaVu Sans",
+            "FreeSans",
+            "Droid Sans",
+            "Bitstream Vera Sans",
+            "Clear Sans",
+            "Roboto",
+            "Open Sans"
+         };
+
+         if (bHasInstalledList)
+         {
+            for (auto pszFont : kRankedSansUiFonts)
+            {
+               if (acceptCandidate(pszFont))
+               {
+                  return m_strSansUiFont;
+               }
+            }
+         }
+
+         // 3. Fall back to fontconfig's resolved sans-serif if it is proportional
+         ::string fcSans = run_command_line("fc-match -f '%{family}\n' sans-serif 2>/dev/null");
+         auto nl = fcSans.find_index('\n');
+         if (nl >= 0) fcSans = fcSans.left(nl);
+         auto comma = fcSans.find_index(',');
+         if (comma > 0) fcSans = fcSans.left(comma);
+         fcSans.trim();
+         if (fcSans.has_character() && !is_monospace_family(fcSans))
+         {
+            m_strSansUiFont = fcSans;
+            return m_strSansUiFont;
+         }
+
+         m_strSansUiFont = ::acme_darwin::node::font_name(efont);
+         return m_strSansUiFont;
+      }
+
+      return ::acme_darwin::node::font_name(efont);
    }
 
 

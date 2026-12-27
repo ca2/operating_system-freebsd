@@ -719,6 +719,8 @@ elseif(${KDE_DESKTOP})
 
 elseif(${FREEBSD_BASELINE_BUILD})
 
+    set(default_accessibility accessibility_posix)
+
     set(default_acme_windowing acme_windowing_jammy_x11)
 
     set(default_innate_ui innate_ui_berg innate_ui_micro)
