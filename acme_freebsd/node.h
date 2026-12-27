@@ -61,6 +61,7 @@ namespace acme_freebsd
 
 
       string audio_get_default_implementation_name() override;
+      string multimedia_audio_get_default_implementation_name() override;
 
 
       void shell_open(const ::file::path & path, const ::scoped_string & scopedstrParams = "", const ::file::path & pathFolder = "") override;

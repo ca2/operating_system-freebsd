@@ -306,7 +306,10 @@ set(CMAKE_SKIP_BUILD_RPATH FALSE)
 set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
 set(CMAKE_INSTALL_RPATH $ORIGIN)
 set(OPERATING_SYSTEM_POSIX TRUE)
-set(FILE_SYSTEM_INOTIFY TRUE)
+set(FILE_SYSTEM_INOTIFY FALSE)
+set(FILE_SYSTEM_KQUEUE TRUE)
+set(INCLUDE_GPU TRUE)
+set(INCLUDE_OPENGL TRUE)
 set(POSIX_SPAWN TRUE)
 set(POSIX_LIST_SERIAL_PORTS TRUE)
 set(WITH_X11 FALSE) # FALSE, it means X11 is not explicitly handled (maybe only indirectly by some toolkit api/implementation)
@@ -599,7 +602,11 @@ include(operating_system/operating_system-posix/_desktop_ambient_2.cmake)
 set(default_draw2d "draw2d_cairo")
 set(default_imaging "imaging_freeimage")
 set(default_write_text "write_text_pango")
-set(default_audio "audio_alsa")
+if (FREEBSD_BASELINE_BUILD)
+    set(default_audio "audio_oss")
+else ()
+    set(default_audio "audio_alsa")
+endif ()
 set(default_music_midi "music_midi_fluidsynth")
 set(default_node "node_freebsd")
 set(default_audio_mixer "audio_mixer_alsa")
@@ -709,6 +716,20 @@ elseif(${KDE_DESKTOP})
 
 
     endif()
+
+elseif(${FREEBSD_BASELINE_BUILD})
+
+    set(default_acme_windowing acme_windowing_jammy_x11)
+
+    set(default_innate_ui innate_ui_berg innate_ui_micro)
+
+    set(default_windowing_common windowing_posix)
+
+    set(default_windowing windowing_jammy_x11)
+
+    set(default_operating_ambient operating_ambient_jammy_x11)
+
+    set(default_node node_jammy_x11)
 
 endif ()
 
@@ -831,18 +852,56 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${freebsd_binary_output}")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${freebsd_binary_output}")
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${freebsd_binary_output}")
 
+if (__TARGET_SYSTEM_ARCHITECTURE MATCHES "^(amd64|x86_64|x64)$")
+    set(freebsd_storage_architecture "x64")
+elseif (__TARGET_SYSTEM_ARCHITECTURE MATCHES "^(arm64|aarch64)$")
+    set(freebsd_storage_architecture "arm64")
+else ()
+    set(freebsd_storage_architecture "${__TARGET_SYSTEM_ARCHITECTURE}")
+endif ()
+
+set(freebsd_storage_configuration "${freebsd_output_configuration}")
+if (NOT freebsd_storage_configuration)
+    string(TOLOWER "${CMAKE_BUILD_TYPE}" freebsd_storage_configuration)
+endif ()
+if (NOT freebsd_storage_configuration)
+    set(freebsd_storage_configuration "release")
+endif ()
+
+get_filename_component(freebsd_storage_root
+    "${WORKSPACE_FOLDER}/../operating_system/storage-${OPERATING_SYSTEM_NAME}" ABSOLUTE)
+set(freebsd_storage_profile "${freebsd_storage_root}/${freebsd_storage_architecture}/${freebsd_storage_configuration}")
+set(freebsd_storage_include_dir "${freebsd_storage_profile}/include")
+set(freebsd_storage_library_dir "${freebsd_storage_profile}/library")
+
 if (NOT CMAKE_SYSROOT AND NOT FREEBSD_BASELINE_BUILD)
     link_directories(/usr/lib)
     link_directories(/usr/local/lib)
 endif ()
 link_directories(${LIBRARY_OUTPUT_PATH})
+link_directories("${freebsd_storage_library_dir}")
+if (NOT "${CMAKE_BUILD_TYPE}" STREQUAL "${freebsd_storage_configuration}"
+    AND EXISTS "${freebsd_storage_root}/${freebsd_storage_architecture}/${CMAKE_BUILD_TYPE}/library")
+    link_directories("${freebsd_storage_root}/${freebsd_storage_architecture}/${CMAKE_BUILD_TYPE}/library")
+endif ()
 if (FREEBSD_BASELINE_BUILD)
-    set(FREEBSD_THIRD_PARTY_PREFIX "$ENV{HOME}/code/operating_system/storage-freebsd/third")
+    file(MAKE_DIRECTORY "${freebsd_binary_output}")
+    if (EXISTS "${freebsd_storage_library_dir}")
+        file(GLOB _freebsd_storage_sos "${freebsd_storage_library_dir}/lib*.so*")
+        if (_freebsd_storage_sos)
+            execute_process(
+                COMMAND /bin/cp -Pp ${_freebsd_storage_sos} "${freebsd_binary_output}/"
+                RESULT_VARIABLE _freebsd_storage_stage_rc)
+            if (NOT _freebsd_storage_stage_rc EQUAL 0)
+                message(WARNING "Failed to stage FreeBSD storage shared libraries into ${freebsd_binary_output}")
+            endif ()
+        endif ()
+    endif ()
+    set(FREEBSD_THIRD_PARTY_PREFIX "${freebsd_storage_root}/third")
     if (EXISTS "${FREEBSD_THIRD_PARTY_PREFIX}/lib")
         link_directories("${FREEBSD_THIRD_PARTY_PREFIX}/lib")
         # Stage rebuilt third-party shared libraries directly into the executable
         # output folder so $ORIGIN (RUNPATH) resolves them at runtime.
-        file(MAKE_DIRECTORY "${freebsd_binary_output}")
         file(GLOB _freebsd_third_party_sos "${FREEBSD_THIRD_PARTY_PREFIX}/lib/lib*.so*")
         if (_freebsd_third_party_sos)
             execute_process(
@@ -863,6 +922,11 @@ endif ()
 link_directories(${CMAKE_CURRENT_SOURCE_DIR}/operating_system/storage-${OPERATING_SYSTEM_NAME}/library/x64/basis)
 link_directories(${CMAKE_CURRENT_SOURCE_DIR}/operating_system/storage-${OPERATING_SYSTEM_NAME}/third/library/x64/basis)
 
+include_directories("${freebsd_storage_include_dir}")
+if (NOT "${CMAKE_BUILD_TYPE}" STREQUAL "${freebsd_storage_configuration}"
+    AND EXISTS "${freebsd_storage_root}/${freebsd_storage_architecture}/${CMAKE_BUILD_TYPE}/include")
+    include_directories("${freebsd_storage_root}/${freebsd_storage_architecture}/${CMAKE_BUILD_TYPE}/include")
+endif ()
 if (NOT CMAKE_SYSROOT AND NOT FREEBSD_BASELINE_BUILD)
     include_directories(/usr/local/include)
 elseif (CMAKE_SYSROOT AND EXISTS "${CMAKE_SYSROOT}/usr/local/include")

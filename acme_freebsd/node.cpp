@@ -727,7 +727,23 @@ namespace acme_freebsd
    string node::audio_get_default_implementation_name()
    {
 
+#ifdef FREEBSD_BASELINE_BUILD
+      return "oss";
+#else
       return "alsa";
+#endif
+
+   }
+
+
+   string node::multimedia_audio_get_default_implementation_name()
+   {
+
+#ifdef FREEBSD_BASELINE_BUILD
+      return system()->implementation_name("audio", "oss");
+#else
+      return ::acme_darwin::node::multimedia_audio_get_default_implementation_name();
+#endif
 
    }
 

@@ -49,9 +49,11 @@ if (MSVC)
 elseif(${FREEBSD})
 
 
-   pkg_check_modules(PKGCONFIG x11)
-   target_compile_options(${PROJECT_NAME} PRIVATE ${PKGCONFIG_CFLAGS})
-   target_link_options(${PROJECT_NAME} PRIVATE ${PKGCONFIG_LDFLAGS})
+   if (NOT FREEBSD_BASELINE_BUILD)
+      pkg_check_modules(${PROJECT_NAME}_PKGCONFIG x11)
+      target_compile_options(${PROJECT_NAME} PRIVATE ${${PROJECT_NAME}_PKGCONFIG_CFLAGS})
+      target_link_options(${PROJECT_NAME} PRIVATE ${${PROJECT_NAME}_PKGCONFIG_LDFLAGS})
+   endif ()
    target_link_libraries(${PROJECT_NAME} PRIVATE dl pthread ${library_references})
    target_link_options(${PROJECT_NAME} PRIVATE -Wl,-z,defs)
 
